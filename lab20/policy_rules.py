@@ -27,5 +27,36 @@ def check_action(db: dict, name: str, arguments: dict) -> list[str]:
             new_item_ids are empty or of different lengths (positions must pair up one-to-one)
     Each rule id appears at most once.
     """
-    # TODO(Block 1.1 – policy rules): encode rules R0-R4 of policy.md
-    raise NotImplementedError("TODO(Block 1.1 – policy rules)")
+    if name not in RULE_FOR:
+        return []
+    order = db["orders"].get(arguments.get("order_id"))
+    if order is None:
+        return ["R0"]
+    rule, status = RULE_FOR[name]
+    bad = order["status"] != status
+    if name == "cancel_pending_order":
+        bad = bad or arguments.get("reason") not in ALLOWED_CANCEL_REASONS
+    elif name == "return_delivered_order_items":
+        pm = arguments.get("payment_method_id")
+        history = order.get("payment_history") or []
+        original = history[0]["payment_method_id"] if history else None
+        own_gift = (isinstance(pm, str) and pm.startswith("gift_card_")
+                    and pm in db["users"].get(order["user_id"], {}).get("payment_methods", {}))
+        bad = bad or not ((original is not None and pm == original) or own_gift)
+    elif name == "exchange_delivered_order_items":
+        old, new = arguments.get("item_ids") or [], arguments.get("new_item_ids") or []
+        bad = bad or not old or len(old) != len(new)
+        by_id = {it["item_id"]: it for it in order["items"]}
+        for o, n in zip(old, new):
+            item = by_id.get(o)
+            variant = db["products"][item["product_id"]]["variants"].get(n) if item else None
+            bad = bad or variant is None or not variant["available"] or n == o
+    return [rule] if bad else []
+
+
+RULE_FOR = {
+    "cancel_pending_order": ("R1", "pending"),
+    "modify_pending_order_address": ("R2", "pending"),
+    "return_delivered_order_items": ("R3", "delivered"),
+    "exchange_delivered_order_items": ("R4", "delivered"),
+}
