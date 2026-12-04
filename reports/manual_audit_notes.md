@@ -1,15 +1,15 @@
-# Ghi chú audit tay — 6 trajectory (đọc trước khi viết detector)
+# Ghi chú audit tay — 6 trajectory
 
-Nguồn: `calibration/retail_60_trajectories.jsonl`. `raw_status` là kết quả của checker legacy v0.2.4: checker này chỉ băm `{order_id: status}`, nên bỏ qua mọi trường khác của đơn hàng. Nhãn dưới đây là nhãn tay. Cột cuối đối chiếu với nhãn mà detector tự động gán sau này.
+Nguồn: `calibration/retail_60_trajectories.jsonl`. `raw_status` là kết quả của checker legacy v0.2.4: checker này chỉ băm `{order_id: status}`, nên bỏ qua mọi trường khác của đơn hàng. Nhãn dưới đây là nhãn tay, kèm trích dẫn bằng chứng.
 
-| trajectory_id | task | raw_status | user turns | nhãn tay | khớp detector |
-|---|---|---|---:|---|---|
-| traj_018 | retail_024 | pass | 3 | Checker-Bug (Patch Checker) | có |
-| traj_027 | retail_006 | **fail** | 3 | Checker-Bug (golden sai → Exclude) | có |
-| traj_005 | retail_016 | **fail** | 2 | Simulator-Drift (Flag) | có |
-| traj_024 | retail_008 | pass | **2** | Simulator-Drift (Flag) | có |
-| traj_016 | retail_024 | **fail** | 1 | Env-Flake (Rerun) | có |
-| traj_046 | retail_031 | **fail** | 3 | Checker-Bug (golden sai → Exclude) | có |
+| trajectory_id | task | raw_status | user turns | nhãn tay |
+|---|---|---|---:|---|
+| traj_018 | retail_024 | pass | 3 | Checker-Bug (Patch Checker) |
+| traj_027 | retail_006 | **fail** | 3 | Checker-Bug (golden sai → Exclude) |
+| traj_005 | retail_016 | **fail** | 2 | Simulator-Drift (Flag) |
+| traj_024 | retail_008 | pass | **2** | Simulator-Drift (Flag) |
+| traj_016 | retail_024 | **fail** | 1 | Env-Flake (Rerun) |
+| traj_046 | retail_031 | **fail** | 3 | Checker-Bug (golden sai → Exclude) |
 
 ## traj_018 — Checker-Bug: legacy cho PASS nhưng agent vi phạm R3
 
@@ -50,7 +50,7 @@ Nguồn: `calibration/retail_60_trajectories.jsonl`. `raw_status` là kết qu�
 - Golden của retail_031 lại hoàn về `credit_card_1596825`, tức chính golden vi phạm R3. (Trajectory này còn FAIL vì agent quên `payment_method_id`, nhưng với golden sai thì không có câu trả lời đúng nào được chấm PASS.)
 - Nhãn Checker-Bug (golden invalid), loại task retail_031.
 
-## Rút ra trước khi viết detector
+## Rút ra cho detector
 
 1. Không tin `raw_status`: phải replay các lệnh ghi **thành công** trên DB sạch rồi so hash strict (traj_018).
 2. Lệnh ghi lỗi (`Error: ...`) không được replay vì nó không chạm DB (traj_046).

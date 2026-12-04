@@ -138,12 +138,10 @@ def attribution_table(results: list[dict], reference: dict) -> list[dict]:
         raise AssertionError("OFAT deltas do not add up to the gap")
     resid = reference["passes"] - rows[-1]["passes"]
     rows += [
-        {"run": "Gap (Run 3 - Run 0)", "trials": trials, "delta_passes": gap, "delta_pass_1": round(gap / trials, 4)},
-        {"run": "Reference (GV)", "harness": "ref", "simulator": "ref", "model": "ref",
-         "task_set_sha256": reference["task_set_sha256"], "trials": reference["trials"],
-         "passes": reference["passes"], "pass_1": reference["pass_1"]},
-        {"run": "Replication residual (Ref - Run 3)", "trials": trials, "delta_passes": resid,
-         "delta_pass_1": round(resid / trials, 4)},
+        {"run": "Gap (Run 3 - Run 0)", "delta_passes": gap, "delta_pass_1": round(gap / trials, 4)},
+        {"run": "Reference (GV)", "trials": reference["trials"], "passes": reference["passes"],
+         "pass_1": reference["pass_1"]},
+        {"run": "Replication residual (Ref - Run 3)", "delta_passes": resid, "delta_pass_1": round(resid / trials, 4)},
     ]
     return rows
 

@@ -53,9 +53,9 @@ Exclusion log (task level):
 | Run 1 | ref | local | team | 100 | 67 | 0.67 | 24 | 0.24 | Δ_Harness |
 | Run 2 | ref | ref | team | 100 | 74 | 0.74 | 7 | 0.07 | Δ_Simulator |
 | Run 3 (Ref) | ref | ref | ref | 100 | 90 | 0.9 | 16 | 0.16 | Δ_Model |
-| Gap (Run 3 - Run 0) |  |  |  | 100 |  |  | 47 | 0.47 |  |
-| Reference (GV) | ref | ref | ref | 100 | 90 | 0.9 |  |  |  |
-| Replication residual (Ref - Run 3) |  |  |  | 100 |  |  | 0 | 0.0 |  |
+| Gap (Run 3 - Run 0) |  |  |  |  |  |  | 47 | 0.47 |  |
+| Reference (GV) |  |  |  | 100 | 90 | 0.9 |  |  |  |
+| Replication residual (Ref - Run 3) |  |  |  |  |  |  | 0 | 0.0 |  |
 
 ![waterfall](reports/waterfall_gap.png)
 
@@ -94,7 +94,7 @@ pass^j curve: j=1: 0.472, j=2: 0.415, j=3: 0.372, j=4: 0.333
 
 > TEAM NOTE: for each of the top-2 buckets, describe the concrete fix you will ship in N21 and the metric you expect to move.
 
-**#1 Harness / Infra Error (70 of 95 failed trials, priority 0.663).** 67 of the 70 are rule 5b. The team harness cuts every tool output at 545 characters (`... [truncated by harness]`), so `get_order_details` loses the `items` list and the `payment_history`. The agent then cannot find the order that holds the product, transfers to a human, and never writes. The other 3 are 5a tool timeouts (`infra_error`). Fix for N21: remove the fixed character cap. Instead, return the full JSON of read tools, or a field-aware compaction that always keeps `status`, `items[].item_id/name/product_id` and `payment_history[0]`. Also retry a read tool once on `TimeoutError`/429 before aborting. Expected movement: the 5b count goes from 67 to about 0, and dev pass^1 rises from 0.472. The OFAT harness step (+24 pp with the reference harness) bounds how much is reachable; Run 2 (ref harness + ref sim + team model) reached 0.74. pass^4 (0.333) should rise more than pass^1, because these failures repeat on the same tasks.
+**#1 Harness / Infra Error (70 of 95 failed trials, priority 0.663).** 67 of the 70 are rule 5b. The team harness cuts every tool output at 545 characters. `get_order_details` returns key-sorted JSON, so on larger orders the cut lands just before the `status` field: the logged output ends in `"payment_history": [...], "stat ...[truncated by harness]`. The agent cannot confirm that the order is `delivered`/`pending`, says *"I couldn't find a delivered order containing the Smart Watch. Let me transfer you to a human agent."*, and never writes. The other 3 are 5a tool timeouts (`infra_error`). Fix for N21: remove the fixed character cap. Instead, return the full JSON of read tools, or a field-aware compaction that always keeps `status`, `items[].item_id/name/product_id` and `payment_history[0]`. Also retry a read tool once on `TimeoutError`/429 before aborting. Expected movement: the 5b count goes from 67 to about 0, and dev pass^1 rises from 0.472. The ceiling is +37 pp (67/180) if every one of those trials then passed; Run 2 of the OFAT (ref harness + ref sim + team model) reached 0.74. The failures are deterministic per task (16 tasks fail 4/4, 1 task fails 3/4), so pass^4 (0.333) should rise by about the same absolute amount as pass^1.
 
 **#2 Tool Schema / Arg Error (9 failed trials, priority 0.066).** In every case the agent called a write tool with a required argument missing: `address` ×5, `reason` ×2, `payment_method_id` ×1 and one exchange call. The agent then transferred instead of correcting the call, so it never recovered. Fix for N21: validate arguments against the tool's JSON schema in the harness before executing it (required keys, `item_ids` matching `^\d{10}$` so a `product_id` is never sent). When validation fails, feed the error back to the model for one corrected retry instead of transferring. Expected movement: this bucket goes from 9 to at most 2, dev pass^1 gains about +4 pp (9 of 180 trials ≈ 5 pp at most), and since the bucket is cheap to fix it also lowers cost per solved task.
 
